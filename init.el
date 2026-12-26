@@ -371,10 +371,7 @@ See URL https://github.com/microsoft/pyright."
 ;; sourcecraft
 (use-package gptel-edit
   :vc (:url "https://sourcecraft.dev/aganzha/gptel-edit")
-  :load-path "~/gptel-edit/"
-  :custom
-  (gptel-edit-mcp-enable nil)
-  (gptel-edit-stream t))
+  :load-path "~/gptel-edit/")
 
 (use-package highlight-indent-guides
   :straight t
