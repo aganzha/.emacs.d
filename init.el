@@ -265,7 +265,8 @@
 (require 'rust-rustfmt)
 
 (use-package daemonctl
-  :load-path "/home/aganzha/daemonctl/"
+  :vc (:url "https://github.com/aganzha/daemonctl")
+  :load-path "~/daemonctl/"
   :demand t
   :bind ("C-c a" . daemonctl))
 
@@ -351,11 +352,10 @@ See URL https://github.com/microsoft/pyright."
   (flycheck-add-mode 'python-ruff 'python-ts-mode))
 
 (use-package flycheck-gtk-tip
-  :vc t
-  :load-path "/home/aganzha/flycheck-gtk-tip")
+  :vc (:url "https://github.com/aganzha/flycheck-gtk-tip")
+  :load-path "~/flycheck-gtk-tip")
 
 ;; Sync Emacs theme with GNOME's color scheme
-;; another emacs 🪛
 (use-package gnome-dark-style
   :ensure t
   :custom
@@ -371,7 +371,8 @@ See URL https://github.com/microsoft/pyright."
 
 ;; sourcecraft
 (use-package gptel-edit
-  :load-path "/home/aganzha/gptel-edit/"
+  :vc (:url "https://sourcecraft.dev/aganzha/gptel-edit")
+  :load-path "~/gptel-edit/"
   :custom
   (gptel-edit-mcp-enable nil)
   (gptel-edit-stream t))
@@ -419,14 +420,13 @@ See URL https://github.com/microsoft/pyright."
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles basic partial-completion)))))
 
-(princ (format "🦆 BEFORE SIDE_MIRROR \n") #'external-debugging-output)
 (use-package side-mirror
-  :vc t
-  :load-path "/home/aganzha/side-mirror")
-(princ (format "🦴 AFTER INIT SIDE_MIRROR \n") #'external-debugging-output)
+  :vc (:url "https://github.com/aganzha/side-mirror")
+  :load-path "~/side-mirror")
 
 (use-package tmux-ctl
-  :load-path "/home/aganzha/tmux-ctl/"
+  :vc (:url "https://github.com/aganzha/tmux-ctl")
+  :load-path "~/tmux-ctl/"
   :bind ("C-c x" . tmux-ctl)
   :custom (tmux-ctl-terminal 'vterm))
 
