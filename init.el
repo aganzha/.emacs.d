@@ -561,6 +561,32 @@ See URL https://github.com/microsoft/pyright."
                       (line-number-at-pos)
                       line))))
 
+
+(defun my/gptel-save-or-open ()
+  "Save gptel buffer to ~/gptel/...; in other buffers open that file."
+  (interactive)
+  (let ((path
+         (expand-file-name
+          (format "%s-%s.org" (format-time-string "%d") server-name)
+          (expand-file-name (downcase (format-time-string "%Y/%b"))
+                            "~/gptel/"))))
+    (cond
+     ((bound-and-true-p gptel-mode)
+      (if (buffer-file-name)
+          (progn
+            (save-buffer)
+            (message "Saved %s" (buffer-file-name)))
+        (make-directory (file-name-directory path) t)
+        (write-region nil nil path nil nil)
+        (set-visited-file-name path t)
+        (message "Saved %s" path)))
+     ((file-exists-p path)
+      (find-file path))
+     (t
+      (message "no gptel file")))))
+
+
+
 (defun toggle-delete-other-windows ()
   "Delete other windows in frame if any, or restore previous window config."
   (interactive)
@@ -677,6 +703,8 @@ See URL https://github.com/microsoft/pyright."
 (global-set-key (kbd "C-c g") 'gptel-menu)
 (global-set-key (kbd "C-c j") 'emoji-insert)
 (global-set-key (kbd "C-c n") #'my/copy-buffer-line-info)
+(global-set-key (kbd "C-c w") #'my/gptel-save-or-open)
+
 (global-set-key (kbd "C-c v") #'my/toggle-flycheck-rust-crate-type)
 (global-set-key (kbd "C-c .") #'flycheck-next-error)
 (global-set-key (kbd "C-c ,") #'flycheck-previous-error)
