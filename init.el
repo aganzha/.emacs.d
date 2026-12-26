@@ -261,11 +261,10 @@
   (add-to-list 'savehist-additional-variables 'corfu-history)
   (global-corfu-mode))
 
-;; another emacs  🪛
 (require 'rust-rustfmt)
 
 (use-package daemonctl
-  :vc (:url "https://github.com/aganzha/daemonctl")
+  :vc (:url "https://github.com/aganzha/daemonctl.el")
   :load-path "~/daemonctl/"
   :demand t
   :bind ("C-c a" . daemonctl))
@@ -277,7 +276,7 @@
   (xref-show-definitions-function #'consult-xref)
   :config
   (add-hook 'xref-backend-functions #'dumb-jump-xref-activate)
-  (setq dumb-jump-default-project "~/kaa/")
+  (setq dumb-jump-default-project "~/old_docs/")
   (setq dumb-jump-quiet t)
   (setq dumb-jump-force-searcher 'rg)
   (global-set-key (kbd "C-c d") 'xref-find-definitions))
@@ -322,7 +321,7 @@ the BUFFER that was checked respectively."
   "Static type checker for Python
 
 See URL https://github.com/microsoft/pyright."
-  :command ("~/bin/pyright.sh"
+  :command ("pyright.sh"
             source-inplace)
   :error-parser flycheck-pyright--parse-error
   :modes (python-ts-mode))
