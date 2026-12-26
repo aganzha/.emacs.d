@@ -567,7 +567,8 @@ See URL https://github.com/microsoft/pyright."
   (interactive)
   (let ((path
          (expand-file-name
-          (format "%s-%s.org" (format-time-string "%d") server-name)
+          (format "%s-%s.org" (format-time-string "%d")
+                  (or (bound-and-true-p server-name) "emacs"))
           (expand-file-name (downcase (format-time-string "%Y/%b"))
                             "~/gptel/"))))
     (cond
