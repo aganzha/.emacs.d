@@ -102,6 +102,7 @@
         (live-ring :url "https://github.com/aganzha/live-ring")))
 (setq project-vc-extra-root-markers '(".dir-locals.el"))
 (setq warning-suppress-types '((use-package)))
+(setq load-prefer-newer t)
 
 ;;; ---------------------------------------------------------------
 ;;; 4. treesit, auto-mode-alist
@@ -267,6 +268,8 @@
   :vc (:url "https://github.com/aganzha/daemonctl.el")
   :load-path "~/daemonctl/"
   :demand t
+  :custom
+  (daemonctl-debug t)
   :bind ("C-c a" . daemonctl))
 
 (use-package dumb-jump
@@ -433,6 +436,8 @@ See URL https://github.com/microsoft/pyright."
   :straight t
   :custom
   (vertico-resize t)
+  (vertico-scroll-margin 2)
+  (vertico-count 5)
   :init
   (vertico-mode))
 
