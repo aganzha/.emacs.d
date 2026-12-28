@@ -54,7 +54,7 @@
 (unless (getenv "NO_ALPHA")
   (add-to-list 'default-frame-alist '(undecorated . t))
   (set-frame-parameter nil 'fullscreen 'maximized)
-  (set-frame-parameter nil 'alpha-background 0.8))
+  (set-frame-parameter nil 'alpha-background 1.0))
 
 ;;; ---------------------------------------------------------------
 ;;; 3. General settings (alphabetical by variable)
@@ -417,7 +417,7 @@ See URL https://github.com/microsoft/pyright."
   :load-path "~/side-mirror")
 
 (use-package vterm
-  :ensure t)
+  :straight t)
 
 (use-package tmux-ctl
   :vc (:url "https://github.com/aganzha/tmux-ctl")
