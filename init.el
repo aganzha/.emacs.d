@@ -169,6 +169,7 @@
                    (name . "^\\*Messages\\*$")
                    (name . "^\\.emacs$")))
          ("magit" (name . "\\*magit.+"))
+         ("org" (name . "\\.org$"))
          ("elisp" (mode . emacs-lisp-mode)))))
 
 (add-hook 'ibuffer-mode-hook
