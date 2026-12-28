@@ -634,15 +634,26 @@ See URL https://github.com/microsoft/pyright."
       (match-string 1 out))))
 
 (defun my/update-modeline-for-layout ()
-  "Paint modeline red when Russian layout is active, else default."
+  "Paint modeline red when Russian layout is active, else back to the theme."
   (let ((layout (my/get-current-layout)))
     (if (and layout (string-match-p "ru" layout))
+        (let ((box (face-attribute 'mode-line :box nil t)))
+          (set-face-attribute 'mode-line nil
+                              :background "red"
+                              :foreground "white"
+                              :box (and (consp box)
+                                        (plist-put (copy-sequence box)
+                                                   :color "red"))))
+      ;; Do NOT reset with :background nil / :foreground nil: nil means
+      ;; "unspecified", which discards leuven's own mode-line colours for
+      ;; good -- that is why the bar turned transparent and only the
+      ;; default white text was left.  Recompute the face from the enabled
+      ;; theme instead, so leuven's blue comes back.
+      (custom-theme-recalc-face 'mode-line)
+      ;; safety net: a theme that never touches `mode-line' would keep red
+      (when (equal "red" (face-attribute 'mode-line :background nil t))
         (set-face-attribute 'mode-line nil
-                            :background "red"
-                            :foreground "white")
-      (set-face-attribute 'mode-line nil
-                          :background nil
-                          :foreground nil))
+                            :background nil :foreground nil :box nil)))
     (force-mode-line-update)))
 
 ;; Subscribe to the GNOME portal Settings signal.
