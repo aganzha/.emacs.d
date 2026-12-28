@@ -357,14 +357,6 @@ See URL https://github.com/microsoft/pyright."
   :vc (:url "https://github.com/aganzha/flycheck-gtk-tip")
   :load-path "~/flycheck-gtk-tip")
 
-;; Sync Emacs theme with GNOME's color scheme
-(use-package gnome-dark-style
-  :ensure t
-  :custom
-  (gnome-light-theme 'leuven)
-  (gnome-dark-theme 'misterioso)
-  :config
-  (setopt gnome-dark-style-sync t))
 
 (straight-use-package 'gptel)
 (require 'gptel)
