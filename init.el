@@ -252,6 +252,10 @@
   (beacon-color "yellow")
   (beacon-push-mark 5)
   :config
+  ;; gptel buffers are written to constantly, and every streamed chunk and
+  ;; tool call moves point: blinking there is noise and costs redisplay.
+  (add-hook 'beacon-dont-blink-predicates
+            (lambda () (bound-and-true-p gptel-mode)))
   (beacon-mode 1))
 
 (use-package cape
@@ -276,7 +280,12 @@
   (corfu-history-mode 1)
   (savehist-mode 1)
   (add-to-list 'savehist-additional-variables 'corfu-history)
-  (global-corfu-mode))
+  (global-corfu-mode)
+  ;; gptel buffers are chat, not code: the popup keeps reopening while the
+  ;; response streams in, and its keymap takes RET and the arrow keys.
+  (with-eval-after-load 'gptel
+    (add-hook 'gptel-mode-hook
+              (lambda () (when gptel-mode (corfu-mode -1))))))
 
 (require 'rust-rustfmt)
 
