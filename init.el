@@ -10,6 +10,21 @@
 (setq make-backup-files nil)
 (setq package-enable-at-startup nil)
 
+;; No litter in the working tree.  Emacs normally drops two kinds of
+;; transient files next to the file you are editing: auto-saves (#foo#) and
+;; lock files (.#foo).  Both name-generators honour a transform list, so
+;; send them to one directory under `user-emacs-directory' instead.
+;; The trailing t asks for collision-free "detached" names, so two files
+;; called foo.py in different projects do not overwrite each other's save.
+;; The target directory must already exist: auto-save fails silently if not.
+;; (Backups (foo~) are already off via `make-backup-files' above; if you ever
+;; want them back, give them a home with `backup-directory-alist'.)
+(let ((debris (expand-file-name "auto-save-list/" user-emacs-directory)))
+  (make-directory debris t)
+  (setq auto-save-file-name-transforms `((".*" ,debris t))
+        lock-file-name-transforms `((".*" ,debris t))
+        auto-save-list-file-prefix (expand-file-name ".saves-" debris)))
+
 (defvar bootstrap-version)
 (let ((bootstrap-file
        (expand-file-name "straight/repos/straight.el/bootstrap.el"
