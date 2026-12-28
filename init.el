@@ -415,14 +415,15 @@ See URL https://github.com/microsoft/pyright."
   :vc (:url "https://github.com/aganzha/side-mirror")
   :load-path "~/side-mirror")
 
+(use-package vterm
+  :ensure t)
+
 (use-package tmux-ctl
   :vc (:url "https://github.com/aganzha/tmux-ctl")
   :load-path "~/tmux-ctl/"
   :bind ("C-c x" . tmux-ctl)
   :custom (tmux-ctl-terminal 'vterm))
 
-(use-package vterm
-  :ensure t)
 
 (use-package vertico
   :straight t
