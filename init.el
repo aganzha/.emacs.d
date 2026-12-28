@@ -741,6 +741,33 @@ See URL https://github.com/microsoft/pyright."
 (setq server-kill-new-buffers nil)
 
 ;;; ---------------------------------------------------------------
+;;; 12. Workaround: poisoned `custom-visibility' face spec
+;;; ---------------------------------------------------------------
+
+;; Something during startup rewrites the defface spec of `custom-visibility'
+;; from the stock ((t :height 0.8 :inherit link)) to (:height 0.0 ...).  A
+;; zero face height makes EVERY client frame abort with "Face height does not
+;; produce a positive integer", so `emacsclient -c' connects, fails to build
+;; the frame, and prints nothing (and `-n' hides even that) -- the daemon
+;; looks dead while `emacsclient -e' still works.
+(defun my/restore-custom-visibility-face (&rest _args)
+  "Put the stock `custom-visibility' spec back if it was reset to 0.0.
+Accepts any ARGS because it also runs from `after-load-functions', which
+calls its functions with the name of the file that was just loaded.
+NOTE: only the stored spec is repaired -- calling `face-spec-set' here would
+signal the very error we are fixing, because the spec is applied first and
+stored afterwards."
+  (let ((spec (get 'custom-visibility 'face-defface-spec)))
+    (when (equal 0.0 (plist-get (cdr (assq t spec)) :height))
+      (put 'custom-visibility 'face-defface-spec
+           '((t :height 0.8 :inherit link))))))
+
+(my/restore-custom-visibility-face)
+(add-hook 'after-load-functions #'my/restore-custom-visibility-face) ; lazy libs
+(add-hook 'after-init-hook #'my/restore-custom-visibility-face)
+(add-hook 'server-after-make-frame-hook #'my/restore-custom-visibility-face)
+
+;;; ---------------------------------------------------------------
 ;;; Footer
 ;;; ---------------------------------------------------------------
 
