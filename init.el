@@ -545,6 +545,24 @@ See URL https://github.com/microsoft/pyright."
   (customize-save-variable 'flycheck-rust-crate-type flycheck-rust-crate-type)
   (message "flycheck-rust-crate-type -> %s" flycheck-rust-crate-type))
 
+(defun my/format-time-string-en (format &optional time)
+  "Like `format-time-string' but with English month and day names.
+The `%b'/`%a' conversions are localized, so under a Russian locale
+`%b' yields `дек' instead of `dec', which would put the daily note
+in a directory named with Cyrillic.  Formatting under the C locale
+keeps the result ASCII and therefore usable in a file name."
+  (let ((system-time-locale "C"))
+    (format-time-string format time)))
+
+(defun my/find-daily-note ()
+  "Visit today's org note at ~/self/YEAR/mon/DAY.org.
+Months are always English abbreviations, whatever the locale."
+  (interactive)
+  (find-file
+   (expand-file-name
+    (downcase (my/format-time-string-en "%Y/%b/%d.org"))
+    "~/self/")))
+
 (defun my/copy-buffer-line-info ()
   "Copy \"buffer: <name> line no: <n> =<line content>=\" to the kill ring."
   (interactive)
@@ -565,7 +583,7 @@ See URL https://github.com/microsoft/pyright."
          (expand-file-name
           (format "%s-%s.org" (format-time-string "%d")
                   (or (bound-and-true-p server-name) "emacs"))
-          (expand-file-name (downcase (format-time-string "%Y/%b"))
+          (expand-file-name (downcase (my/format-time-string-en "%Y/%b"))
                             "~/gptel/"))))
     (cond
      ((bound-and-true-p gptel-mode)
@@ -703,11 +721,7 @@ See URL https://github.com/microsoft/pyright."
 (global-set-key (kbd "C-c b") 'whitespace-cleanup)
 (global-set-key (kbd "C-c t") (lambda () (interactive) (revert-buffer :ignore-auto :noconfirm)))
 (global-set-key (kbd "C-c e") (lambda () (interactive) (find-file "~/.emacs.d/init.el")))
-(global-set-key (kbd "C-c s") (lambda ()
-                                (interactive)
-                                (find-file
-                                 (downcase
-                                  (format-time-string "~/self/%Y/%b/%d.org")))))
+(global-set-key (kbd "C-c s") #'my/find-daily-note)
 (global-set-key (kbd "C-c g") 'gptel-menu)
 (global-set-key (kbd "C-c j") 'emoji-insert)
 (global-set-key (kbd "C-c n") #'my/copy-buffer-line-info)
