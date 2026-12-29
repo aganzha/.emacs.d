@@ -787,155 +787,17 @@ With prefix argument BUFFER-ONLY, copy just \"buffer: =<name>=\"."
 (setq server-kill-new-buffers nil)
 
 ;;; ---------------------------------------------------------------
-;;; 12. Guard: face specs with a broken (non-positive) :height
+;;; 12. Daemon frame health: see daemonctl.el
 ;;; ---------------------------------------------------------------
 
-;; A face height of 0 is fatal: realising such a face signals "Face height
-;; does not produce a positive integer", and face realisation happens WHILE a
-;; frame is being built, so EVERY client frame aborts.  `emacsclient -c' then
-;; connects, fails, and prints nothing (and `-n' hides even that) -- the
-;; daemon looks dead while `emacsclient -e' still answers normally.
-;;
-;; Something in this setup rewrites the STORED spec of a builtin face to
-;; `:height 0.0'.  The writer is still unidentified (2026-12-28: rg finds no
-;; `:height 0' in init.el or in straight/, it does not fire during load, and a
-;; fresh daemon is clean), so instead of chasing it, heal every broken spec:
-;;
-;;   * in `before-make-frame-hook' -- it runs INSIDE `make-frame', before the
-;;     frame's faces are realised.  `server-after-make-frame-hook' is useless
-;;     here: it fires only once the frame exists, i.e. after the abort;
-;;   * after every `load', at init, and on an idle timer (a write can happen
-;;     minutes into the session);
-;;   * and *around* `face-spec-set'/`custom-declare-face', which stamp the
-;;     stored spec -- each repair is appended to `my/face-poison-log-file'
-;;     together with a backtrace, so the culprit can be read off the log.
-;;
-;; Repair keeps the known stock height (`my/face-stock-heights') and otherwise
-;; DROPS the broken :height rather than inventing one -- the attribute then
-;; falls back to the inherited/unspecified value, which is what a face with no
-;; :height means anyway.
-;;
-;; Constraints that each cost a debugging session:
-;;   * Store only, never re-apply.  `face-spec-set' applies a spec and stores
-;;     it AFTERWARDS; with `:height 0.0' live, the APPLY inside it is exactly
-;;     what signals, so the broken spec stays behind -- plausibly how the face
-;;     got poisoned to begin with.  Writing the property directly is the only
-;;     safe repair.
-;;   * `&rest _args' is mandatory: `after-load-functions' calls its functions
-;;     with one argument (the file just loaded).  A zero-arg function there
-;;     aborts init.el with "Wrong number of arguments".
-
-(defvar my/face-poison-log-file
-  (expand-file-name "face-poison.log" user-emacs-directory)
-  "Log of repaired face specs and of the code that wrote them.")
-
-(defconst my/face-stock-heights '((custom-visibility . 0.8))
-  "Broken faces whose stock :height is known, as (FACE . HEIGHT).
-Read off stock Emacs: `custom-visibility' is ((t :height 0.8 :inherit link)).")
-
-(defun my/face-plist-fix-height (face plist)
-  "Return PLIST with a non-positive :height repaired.
-The stock value from `my/face-stock-heights' replaces it when known,
-otherwise the :height attribute is dropped.  Positive values, and
-plists without a :height, are returned unchanged."
-  (let ((height (plist-get plist :height))
-        (stock (cdr (assq face my/face-stock-heights)))
-        (out nil))
-    (if (not (and (numberp height) (<= height 0)))
-        plist
-      (while plist
-        (unless (eq (car plist) :height)
-          (push (car plist) out)
-          (push (cadr plist) out))
-        (setq plist (cddr plist)))
-      (setq plist (nreverse out))
-      (when (and stock (zerop (% (length plist) 2)))
-        (setq plist (append plist (list :height stock))))
-      plist)))
-
-(defun my/face-attrs-fix (face attrs)
-  "Return ATTRS with every non-positive height repaired.
-ATTRS is either a plist or (inside a defface spec) a list of plists."
-  (cond
-   ((null attrs) attrs)
-   ((keywordp (car attrs)) (my/face-plist-fix-height face attrs))
-   (t (mapcar (lambda (a)
-                (if (and (consp a) (keywordp (car a)))
-                    (my/face-plist-fix-height face a)
-                  a))
-              attrs))))
-
-(defun my/face-attrs-bad-p (attrs)
-  "Return non-nil when ATTRS carries a non-positive :height."
-  (catch 'bad
-    (cond
-     ((null attrs) nil)
-     ((keywordp (car attrs))
-      (let ((h (plist-get attrs :height)))
-        (when (and (numberp h) (<= h 0)) (throw 'bad t))))
-     (t (dolist (a attrs)
-          (when (my/face-attrs-bad-p a) (throw 'bad t)))))
-    nil))
-
-(defun my/face-spec-fix (face spec)
-  "Return SPEC (a defface spec) with every non-positive :height repaired."
-  (mapcar (lambda (entry) (cons (car entry) (my/face-attrs-fix face (cdr entry))))
-          spec))
-
-(defun my/face-spec-broken-p (spec)
-  "Return non-nil when SPEC carries a non-positive :height."
-  (catch 'bad
-    (dolist (entry spec)
-      (when (my/face-attrs-bad-p (cdr entry)) (throw 'bad t)))
-    nil))
-
-(defun my/face-poison-log (&rest args)
-  "Append ARGS as one line of `my/face-poison-log-file'.  Never signals."
-  (ignore-errors
-    (with-temp-buffer
-      (insert (format-time-string "[%F %T] ") (apply #'format args) "\n")
-      (append-to-file (point-min) (point-max) my/face-poison-log-file))))
-
-(defun my/heal-face-specs (&rest _args)
-  "Repair every face whose stored defface spec has a non-positive :height.
-Accepts any ARGS: also runs from `after-load-functions', which calls its
-functions with the name of the file just loaded.  Returns the repaired faces.
-Only the stored spec is touched -- see the note above about never
-re-applying, and never calling `face-spec-set' here."
-  (let ((healed nil))
-    (dolist (face (face-list))
-      (let ((spec (get face 'face-defface-spec)))
-        (when (and spec (my/face-spec-broken-p spec))
-          (let ((new (my/face-spec-fix face spec)))
-            (put face 'face-defface-spec new)
-            (push face healed)
-            (my/face-poison-log "healed %s\n    old: %S\n    new: %S"
-                                face spec new)))))
-    healed))
-
-(defun my/face-poison-watch (orig face &rest args)
-  "Log a backtrace when ORIG leaves FACE's stored spec broken.
-ORIG is `face-spec-set' or `custom-declare-face'; ARGS are its arguments."
-  (prog1 (apply orig face args)
-    (let ((spec (get face 'face-defface-spec)))
-      (when (and spec (my/face-spec-broken-p spec))
-        (my/face-poison-log "POISONED STORE of %s by %S %S\n%s"
-                            face orig args
-                            (ignore-errors (backtrace-to-string 40)))))))
-
-;; heal what is already broken in this session, before installing the hooks
-(my/heal-face-specs)
-
-;; frame creation is the point of no return: heal BEFORE the frame is built
-(add-hook 'before-make-frame-hook #'my/heal-face-specs)
-(add-hook 'after-load-functions #'my/heal-face-specs) ; lazy libs
-(add-hook 'after-init-hook #'my/heal-face-specs)
-(add-hook 'server-after-make-frame-hook #'my/heal-face-specs) ; late writers
-(run-with-idle-timer 5 t #'my/heal-face-specs)               ; minutes later
-
-(dolist (fn '(face-spec-set custom-declare-face))
-  (unless (advice-member-p #'my/face-poison-watch fn)
-    (advice-add fn :around #'my/face-poison-watch)))
+;; The guard against face specs with a non-positive :height (which abort
+;; every client frame, silently: `emacsclient -c' connects, fails to build
+;; the frame and prints nothing) lives in daemonctl.el now, because asking
+;; a daemon for a frame is what daemonctl does -- so the package protects
+;; every Emacs that loads it, not just this init.  Loaded above (section 6,
+;; `use-package daemonctl ... :demand t'): `daemonctl-heal-face-heights'
+;; heals the stored spec of any face before a frame is realised, and
+;; `daemonctl-doctor' inspects a running daemon on demand.
 
 ;;; ---------------------------------------------------------------
 ;;; Footer
