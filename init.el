@@ -587,18 +587,21 @@ Months are always English abbreviations, whatever the locale."
     (downcase (my/format-time-string-en "%Y/%b/%d.org"))
     "~/self/")))
 
-(defun my/copy-buffer-line-info ()
-  "Copy \"buffer: <name> line no: <n> =<line content>=\" to the kill ring."
-  (interactive)
-  (let ((line (string-trim
-               (buffer-substring-no-properties
-                (line-beginning-position)
-                (line-end-position)))))
-    (kill-new (format "buffer: =%s= line no: %d =%s="
-                      (buffer-name)
-                      (line-number-at-pos)
-                      line))))
-
+(defun my/copy-buffer-line-info (&optional buffer-only)
+  "Copy \"buffer: <name> line no: <n> =<line content>=\" to the kill ring.
+With prefix argument BUFFER-ONLY, copy just \"buffer: =<name>=\"."
+  (interactive "P")
+  (kill-new
+   (if buffer-only
+       (format "buffer: =%s=" (buffer-name))
+     (let ((line (string-trim
+                  (buffer-substring-no-properties
+                   (line-beginning-position)
+                   (line-end-position)))))
+       (format "buffer: =%s= line no: %d =%s="
+               (buffer-name)
+               (line-number-at-pos)
+               line)))))
 
 (defun my/gptel-save-or-open ()
   "Save gptel buffer to ~/gptel/...; in other buffers open that file."
